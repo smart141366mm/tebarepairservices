@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Repair Service App</title>
+  <!-- Firebase Compat Scripts -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: linear-gradient(135deg,#1e3c72,#2a5298);
+      direction: rtl;
+      color:#fff;
+    }
+
+    .container {
+      max-width:700px;
+      margin:auto;
+      background:#ffffff10;
+      backdrop-filter: blur(10px);
+      padding:25px;
+      border-radius:15px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    h2,h3 {text-align:center}
+
+    .form-group {
+      display:flex;
+      gap:10px;
+    }
+
+    .form-group input {
+      flex:1;
+    }
+
+    input {
+      width:100%;
+      padding:12px;
+      margin:10px 0;
+      border-radius:8px;
+      border:none;
+      outline:none;
+    }
+
+    .device-buttons {
+      display:flex;
+      gap:10px;
+      margin:10px 0;
+    }
+
+    .device-btn {
+      flex:1;
+      padding:12px;
+      border:none;
+      border-radius:10px;
+      cursor:pointer;
+      font-size:15px;
+      transition:0.3s;
+      background:#ffffff30;
+      color:#fff;
+    }
+
+    .device-btn.active {
+      background: linear-gradient(45deg,#00c6ff,#0072ff);
+      transform: scale(1.05);
+    }
+
+    .device-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .btn {
+      width:100%;
+      padding:12px;
+      margin:10px 0;
+      border:none;
+      border-radius:10px;
+      font-size:16px;
+      cursor:pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+      box-shadow:0 0 15px rgba(255,255,255,0.6);
+    }
+
+    .btn-send {background: linear-gradient(45deg,#00c6ff,#0072ff);}
+    .btn-refresh {background: linear-gradient(45deg,#f7971e,#ffd200); color:#000}
+    .btn-clear {background: linear-gradient(45deg,#ff416c,#ff4b2b);}
+
+    .card {
+      background:#ffffff15;
+      border:1px solid #ffffff30;
+      padding:12px;
+      margin-top:10px;
+      border-radius:10px;
+      transition:0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow:0 5px 15px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+  <h2>شركه طيبه طلب صيانه جهاز</h2>
+
+  <div class="form-group">
+    <input id="name" placeholder="اسم العميل">
+    <input id="phone" placeholder="رقم الهاتف">
+  </div>
+
+  <div class="device-buttons">
+    <button class="device-btn" onclick="selectDevice('لابتوب', this)">💻 لابتوب</button>
+    <button class="device-btn" onclick="selectDevice('ديسك توب', this)">🖥️ ديسك توب</button>
+  </div>
+
+  <input id="problem" placeholder="وصف المشكلة">
+
+  <button class="btn btn-send" onclick="addRequest()">🚀 إرسال الطلب</button>
+  <button class="btn btn-refresh" onclick="loadData()">🔄 تحديث البيانات</button>
+  <button class="btn btn-clear" onclick="clearInputs()">🧹 مسح الحقول</button>
+
+  <h3>الطلبات</h3>
+  <div id="list"></div>
+</div>
+
+<script>
+  // Firebase Configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyDhRZ1DX3s-jAtLJp1Y2bA2oQao4Hw00Hk",
+    authDomain: "tebarepairservices.firebaseapp.com",
+    projectId: "tebarepairservices",
+    storageBucket: "tebarepairservices.firebasestorage.app",
+    messagingSenderId: "212238191438",
+    appId: "1:212238191438:web:dbcfe9b3091b48979bac1f",
+    measurementId: "G-0455G1H3QD"
+  };
+
+  // Initialize Firebase
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  let selectedDevice = '';
+
+  function selectDevice(type, el){
+    selectedDevice = type;
+    document.querySelectorAll('.device-btn').forEach(btn => btn.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function addRequest(){
+    if(!selectedDevice){
+      alert("اختر نوع الجهاز أولاً");
+      return;
+    }
+    db.collection("طلبات").add({
+      name: document.getElementById('name').value,
+      phone: document.getElementById('phone').value,
+      device: selectedDevice,
+      problem: document.getElementById('problem').value,
+      status: "قيد المراجعة",
+      date: new Date()
+    }).then(()=>{
+      alert('تم إرسال الطلب بنجاح ✅');
+      clearInputs();
+    }).catch(err => {
+      console.error("❌ خطأ في إرسال البيانات", err);
+      alert('حدث خطأ، تحقق من اتصال Firebase');
+    });
+  }
+
+  function clearInputs(){
+    document.getElementById('name').value='';
+    document.getElementById('phone').value='';
+    document.getElementById('problem').value='';
+    selectedDevice='';
+    document.querySelectorAll('.device-btn').forEach(btn => btn.classList.remove('active'));
+  }
+
+  function loadData(){
+    db.collection("طلبات").get().then(snapshot => {
+      let list = document.getElementById('list');
+      list.innerHTML='';
+      snapshot.forEach(doc => {
+        let d = doc.data();
+        list.innerHTML += `<div class="card"><b>${d.name}</b><br>${d.device || 'غير محدد'} - ${d.problem}<br>الحالة: ${d.status}</div>`;
+      });
+    });
+  }
+
+  // Real-time updates
+  db.collection("طلبات").onSnapshot(snapshot => {
+    let list = document.getElementById('list');
+    list.innerHTML = '';
+    snapshot.forEach(doc => {
+      let d = doc.data();
+      list.innerHTML += `<div class="card"><b>${d.name}</b><br>${d.device || 'غير محدد'} - ${d.problem}<br>الحالة: ${d.status}</div>`;
+    });
+  });
+</script>
+</body>
+</html>
